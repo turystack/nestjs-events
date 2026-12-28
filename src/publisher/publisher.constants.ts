@@ -1,0 +1,1 @@
+export const PUBLISHER_ADAPTER = Symbol('PUBLISHER_ADAPTER')

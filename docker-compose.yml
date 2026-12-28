@@ -1,0 +1,37 @@
+# The services of the end-to-end tests: DynamoDB Local (a table with a stream,
+# read through the Streams API and fed to the runtime) and PostgreSQL (the
+# outbox and its relay).
+#
+# Lives in this package, not in the workspace root: each library is its own git
+# repository, so a root-level file would ship with none of them and would be
+# invisible to this package's CI.
+#
+# Only `*.e2e.test.ts` needs it — `pnpm test` stays fast and Docker-free. The
+# port is shifted so a DynamoDB Local already running on 8000 is not shadowed.
+#
+#   pnpm services:up
+#   pnpm test:e2e
+#   pnpm services:down
+
+name: turystack-nestjs-events
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:2.5.2
+    # In-memory: each run starts from an empty region.
+    command: ['-jar', 'DynamoDBLocal.jar', '-inMemory', '-sharedDb']
+    ports:
+      - '8100:8000'
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: turystack_test
+      POSTGRES_PASSWORD: turystack
+      POSTGRES_USER: turystack
+    ports:
+      - '5443:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U turystack -d turystack_test']
+      interval: 1s
+      retries: 30
