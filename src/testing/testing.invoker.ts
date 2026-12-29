@@ -142,6 +142,14 @@ export function eventFor(
 
 	const base = {
 		id: randomUUID(),
+		// No real source sent it: the handler runs as a test, so it writes test
+		// rows and no real one.
+		test:
+			options.run_id === undefined
+				? {}
+				: {
+						run_id: options.run_id,
+					},
 		time: new Date().toISOString(),
 	}
 
@@ -171,8 +179,9 @@ export function eventFor(
 	if (source === 's3') {
 		return queuedEventOf({
 			event: s3EventOf({
-				...base,
 				file: checkedFile(id, options.payload),
+				id: base.id,
+				time: base.time,
 			}),
 			messageId: randomUUID(),
 		})

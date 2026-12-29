@@ -74,6 +74,7 @@ export class AwsAdapter implements PublisherAdapter {
 								actor: input.actor,
 								correlationId: input.correlationId,
 								publishedAt: input.publishedAt,
+								test: input.test,
 							}),
 						DetailType: input.name,
 						EventBusName: this._eventBridge.busName,

@@ -2,6 +2,11 @@ import superjson from 'superjson'
 
 import { type EnvelopeActor, readEnvelopeActor } from '@/contract/actor.js'
 
+/** The test an operation belongs to, as the envelope carries it. */
+export type EnvelopeTest = {
+	run_id?: string
+}
+
 /**
  * The wire format, both directions: {@link encodePayload} is what the
  * publisher sends, {@link decodePayload} what a worker reads back. One file,
@@ -85,6 +90,11 @@ export type PublishEnvelope<T = unknown> = {
 		actor?: EnvelopeActor
 		/** When `publish()` ran, by the producer's clock (ISO 8601). Optional, additive. */
 		published_at?: string
+		/**
+		 * The operation that published belongs to a test: the worker runs the
+		 * record inside it. Absent for everything else. Optional, additive.
+		 */
+		test?: EnvelopeTest
 	}
 	/** Exactly what the application passed as `data`. */
 	data: T
@@ -96,6 +106,7 @@ export type EnvelopeMeta = {
 	correlationId?: string
 	/** ISO 8601. */
 	publishedAt?: string
+	test?: EnvelopeTest
 }
 
 /** The envelope version this package writes and the only one it reads. */
@@ -109,7 +120,7 @@ export function wrapEnvelope<T>(
 	data: T,
 	meta?: string | EnvelopeMeta,
 ): PublishEnvelope<T> {
-	const { actor, correlationId, publishedAt } =
+	const { actor, correlationId, publishedAt, test } =
 		typeof meta === 'string'
 			? {
 					correlationId: meta,
@@ -127,6 +138,9 @@ export function wrapEnvelope<T>(
 			}),
 			...(publishedAt && {
 				published_at: publishedAt,
+			}),
+			...(test && {
+				test,
 			}),
 			version: ENVELOPE_VERSION,
 		},
@@ -216,6 +230,8 @@ export type DecodedPayload = {
 	actor?: EnvelopeActor
 	/** When the publisher ran `publish()`, when it said (ISO 8601). */
 	publishedAt?: string
+	/** The test the publisher was in, when it was in one. */
+	test?: EnvelopeTest
 	/**
 	 * The envelope carried an actor block and it was refused — malformed or
 	 * inconsistent. The record reads as having none; a consumer that records
@@ -229,6 +245,23 @@ export type DecodedPayload = {
 	 * calling the handler.
 	 */
 	error?: string
+}
+
+/** A `test` that is no object is no mark: only the publisher writes it. */
+function readEnvelopeTest(value: unknown): EnvelopeTest | undefined {
+	if (typeof value !== 'object' || value === null) {
+		return undefined
+	}
+
+	const { run_id: runId } = value as {
+		run_id?: unknown
+	}
+
+	return typeof runId === 'string' && runId !== ''
+		? {
+				run_id: runId,
+			}
+		: {}
 }
 
 /** Peels both layers off a value already parsed out of its transport envelope. */
@@ -258,7 +291,9 @@ export function decodePayload(value: unknown): DecodedPayload {
 		actor: rawActor,
 		correlation_id: correlationId,
 		published_at: publishedAt,
+		test: rawTest,
 	} = envelope.turystack
+	const test = readEnvelopeTest(rawTest)
 	const actor = readEnvelopeActor(rawActor)
 
 	return {
@@ -277,5 +312,8 @@ export function decodePayload(value: unknown): DecodedPayload {
 			publishedAt !== '' && {
 				publishedAt,
 			}),
+		...(test && {
+			test,
+		}),
 	}
 }

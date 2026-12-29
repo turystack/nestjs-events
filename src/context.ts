@@ -3,6 +3,7 @@ import {
 	actorOfContext,
 	type EnvelopeActor,
 } from '@/contract/actor.js'
+import type { EnvelopeTest } from '@/contract/envelope.js'
 
 /** Opens a context scope around one record. */
 export type ServerlessContextRunner = <T>(
@@ -25,6 +26,55 @@ export async function resolveContextRunner(): Promise<
 	try {
 		const { runWithContext } = await import('@turystack/nestjs-context')
 		return runWithContext as ServerlessContextRunner
+	} catch {
+		return undefined
+	}
+}
+
+/** Runs one record inside the test its publisher was in. */
+export type TestRunner = <T>(test: EnvelopeTest, callback: () => T) => T
+
+/**
+ * Resolves `runInTest` from `@turystack/nestjs-context`, for a record a test
+ * published. Without the package the record runs unmarked, like its context.
+ */
+export async function resolveTestRunner(): Promise<TestRunner | undefined> {
+	try {
+		const { runInTest } = await import('@turystack/nestjs-context')
+
+		return (test, callback) =>
+			runInTest(
+				{
+					runId: test.run_id,
+				},
+				callback,
+			)
+	} catch {
+		return undefined
+	}
+}
+
+/** Reads the test the operation in flight belongs to, when it does. */
+export type TestReader = () => EnvelopeTest | undefined
+
+/** Resolves the test reader: what every publish inside a test carries. */
+export async function resolveTestReader(): Promise<TestReader | undefined> {
+	try {
+		const { currentTest } = await import('@turystack/nestjs-context')
+
+		return () => {
+			const test = currentTest()
+
+			if (!test) {
+				return undefined
+			}
+
+			return test.runId === undefined
+				? {}
+				: {
+						run_id: test.runId,
+					}
+		}
 	} catch {
 		return undefined
 	}

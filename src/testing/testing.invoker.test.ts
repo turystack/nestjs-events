@@ -1043,12 +1043,20 @@ describe('schedule scope', () => {
 		expect(JSON.parse(new TextDecoder().decode(command.input.Payload))).toEqual(
 			{
 				detail: {
-					scope: {
-						organization_ids: [
-							'organization-1',
-						],
+					json: {
+						data: {
+							scope: {
+								organization_ids: [
+									'organization-1',
+								],
+							},
+							template: 'birthday',
+						},
+						turystack: {
+							test: {},
+							version: 2,
+						},
 					},
-					template: 'birthday',
 				},
 				'detail-type': 'Scheduled Event',
 				id: expect.any(String),
@@ -1084,6 +1092,7 @@ describe('eventFor', () => {
 					},
 					turystack: {
 						published_at: expect.any(String),
+						test: {},
 						version: 2,
 					},
 				},

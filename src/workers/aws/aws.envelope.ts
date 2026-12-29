@@ -1,5 +1,5 @@
 import type { EnvelopeActor } from '@/contract/actor.js'
-import { encodePayload } from '@/contract/envelope.js'
+import { type EnvelopeTest, encodePayload } from '@/contract/envelope.js'
 import type {
 	EventBridgeEvent,
 	S3EventDetail,
@@ -44,6 +44,8 @@ export function publishedEventOf(input: {
 	event: string
 	id: string
 	source: string
+	/** The test the event is sent for; the handler runs inside it. */
+	test?: EnvelopeTest
 	time: string
 }): EventBridgeEvent & {
 	time: string
@@ -54,6 +56,7 @@ export function publishedEventOf(input: {
 				actor: input.actor,
 				correlationId: input.correlationId,
 				publishedAt: input.time,
+				test: input.test,
 			}),
 		),
 		'detail-type': input.event,
@@ -70,12 +73,20 @@ export function publishedEventOf(input: {
 export function scheduledEventOf(input: {
 	id: string
 	payload: unknown
+	/** A schedule a test sends: its payload then travels in the envelope, which carries the mark. */
+	test?: EnvelopeTest
 	time: string
 }): EventBridgeEvent & {
 	time: string
 } {
 	return {
-		detail: input.payload,
+		detail: input.test
+			? JSON.parse(
+					encodePayload(input.payload, {
+						test: input.test,
+					}),
+				)
+			: input.payload,
 		'detail-type': SCHEDULED_EVENT_DETAIL_TYPE,
 		id: input.id,
 		source: SCHEDULER_SOURCE,

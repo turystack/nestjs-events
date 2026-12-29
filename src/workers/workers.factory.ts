@@ -3,7 +3,9 @@ import { LoggerService } from '@turystack/nestjs-logger'
 
 import {
 	resolveContextRunner,
+	resolveTestRunner,
 	type ServerlessContextRunner,
+	type TestRunner,
 } from '@/context.js'
 
 import { PublisherService } from '@/publisher/publisher.service.js'
@@ -31,6 +33,9 @@ import { matchesWhere, WHERE_SKIPPED_METRIC } from '@/workers/workers.where.js'
 
 /** Used when the context package is absent: runs the record unwrapped. */
 const passthrough: ServerlessContextRunner = (_context, callback) => callback()
+
+/** Used when the context package is absent: runs the record unmarked. */
+const unmarked: TestRunner = (_test, callback) => callback()
 
 /** Marks a stream record the handler does not receive (an update of no declared field). */
 const SKIP = Symbol('skip')
@@ -237,6 +242,7 @@ export const Serverless = {
 
 		let runtime: ReturnType<typeof bootstrap> | undefined
 		let runInContext: ServerlessContextRunner | undefined
+		let runInTest: TestRunner | undefined
 
 		return async (event: unknown, context: unknown): Promise<unknown> => {
 			runtime ??= bootstrap().catch((error) => {
@@ -265,6 +271,9 @@ export const Serverless = {
 			let failures = 0
 
 			runInContext ??= (await resolveContextRunner()) ?? passthrough
+			runInTest ??= (await resolveTestRunner()) ?? unmarked
+			const openContext = runInContext
+			const openTest = runInTest
 
 			for (const record of parsed.records) {
 				try {
@@ -293,61 +302,63 @@ export const Serverless = {
 					// Each record is its own operation, and it inherits the id the
 					// publisher travelled with — the chain crossed a process boundary,
 					// so generating a new one here would break it.
-					await runInContext(
-						{
-							attributes: {
-								handler: handlerName,
-								// Rides along on every log line of this record, so a
-								// failure on the fifth delivery is distinguishable from
-								// one on the first without any extra plumbing.
-								...(record.attempt !== undefined && {
-									attempt: String(record.attempt),
-								}),
-							},
-							// Read off the publisher's envelope: the chain crossed a
-							// process boundary, and a fresh id would break it. What
-							// the handler publishes inherits it — and no actor: a
-							// write derived from another is the system's, tied back
-							// to the person's by this id.
-							correlationId: record.correlationId,
+					const operation = {
+						attributes: {
+							handler: handlerName,
+							// Rides along on every log line of this record, so a
+							// failure on the fifth delivery is distinguishable from
+							// one on the first without any extra plumbing.
+							...(record.attempt !== undefined && {
+								attempt: String(record.attempt),
+							}),
 						},
-						async () => {
-							const execute = () =>
-								instance.execute(payload, envelopeOf(record))
-							const key =
-								deduplicator &&
-								deduplicationKeyOf({
-									// The function's name, stable across deploys
-									// (`<stage>-<project>-<dom>-<handler>-fn`); a bundler may
-									// rename the class.
-									handler: process.env.AWS_LAMBDA_FUNCTION_NAME || handlerName,
-									metadata,
-									record,
-									source: canonicalSource(parsed.source),
-								})
-							if (!deduplicator || !key) {
-								if (deduplicator) {
-									logger.warn('Record has no deduplication key — ran as is', {
-										handler: handlerName,
-										record_id: record.recordId,
-									})
-								}
-								return execute()
-							}
-							const ran = await deduplicator.run(
-								key,
-								execute,
-								deduplicationLeaseOf(context),
-							)
-							if (!ran) {
-								logger.info('Duplicate delivery skipped', {
+						// Read off the publisher's envelope: the chain crossed a
+						// process boundary, and a fresh id would break it. What
+						// the handler publishes inherits it — and no actor: a
+						// write derived from another is the system's, tied back
+						// to the person's by this id.
+						correlationId: record.correlationId,
+					}
+					const work = async () => {
+						const execute = () => instance.execute(payload, envelopeOf(record))
+						const key =
+							deduplicator &&
+							deduplicationKeyOf({
+								// The function's name, stable across deploys
+								// (`<stage>-<project>-<dom>-<handler>-fn`); a bundler may
+								// rename the class.
+								handler: process.env.AWS_LAMBDA_FUNCTION_NAME || handlerName,
+								metadata,
+								record,
+								source: canonicalSource(parsed.source),
+							})
+						if (!deduplicator || !key) {
+							if (deduplicator) {
+								logger.warn('Record has no deduplication key — ran as is', {
 									handler: handlerName,
-									key,
 									record_id: record.recordId,
 								})
 							}
-						},
-					)
+							return execute()
+						}
+						const ran = await deduplicator.run(
+							key,
+							execute,
+							deduplicationLeaseOf(context),
+						)
+						if (!ran) {
+							logger.info('Duplicate delivery skipped', {
+								handler: handlerName,
+								key,
+								record_id: record.recordId,
+							})
+						}
+					}
+					const inContext = () => openContext(operation, work)
+
+					// What a test published stays the test's here: the handler
+					// writes test rows and reads them, as the request did.
+					await (record.test ? openTest(record.test, inContext) : inContext())
 				} catch (error) {
 					// O corpo vai inteiro: sem ele, a falha não diz de qual fato era
 					// (ids do evento, organização) e não dá para reproduzir.

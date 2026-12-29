@@ -22,6 +22,8 @@ import {
 	resolveOutboxDatabaseHooks,
 	resolvePublishOrigin,
 	resolveSqlTag,
+	resolveTestReader,
+	type TestReader,
 } from '@/context.js'
 
 import { encodePayload } from '@/contract/envelope.js'
@@ -92,6 +94,7 @@ export class PublisherService
 	private readonly _pending = new Set<Promise<void>>()
 	private _correlation?: CorrelationReader
 	private _actor?: ActorReader
+	private _test?: TestReader
 	private _context?: ActorContextReader
 	private _clock?: Clock
 	private _afterCommit?: AfterCommitScheduler
@@ -163,11 +166,13 @@ export class PublisherService
 				actor: this._actor(),
 			}),
 			publishedAt: now.toISOString(),
+			test: this._test?.(),
 		}
 		const detail = encodePayload(data, {
 			actor: outgoing.actor,
 			correlationId: outgoing.correlationId,
 			publishedAt: outgoing.publishedAt,
+			test: outgoing.test,
 		})
 
 		// Here, in the request that made it: after the commit nobody is left to
@@ -404,6 +409,7 @@ export class PublisherService
 	async onModuleInit(): Promise<void> {
 		this._correlation = await resolveCorrelationReader()
 		this._actor = await resolveActorReader()
+		this._test = await resolveTestReader()
 		this._afterCommit = await resolveAfterCommit()
 		await this._resolveOrigin()
 		await this._resolveOutbox()

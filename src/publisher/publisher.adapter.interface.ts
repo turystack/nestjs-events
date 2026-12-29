@@ -1,4 +1,5 @@
 import type { EnvelopeActor } from '@/contract/actor.js'
+import type { EnvelopeTest } from '@/contract/envelope.js'
 
 /**
  * A publish as the transport sees it.
@@ -17,6 +18,8 @@ export type OutgoingPublish = {
 	actor?: EnvelopeActor
 	/** When `publish()` ran (ISO 8601). */
 	publishedAt?: string
+	/** The test the operation that published belongs to. */
+	test?: EnvelopeTest
 	/**
 	 * The payload already on the wire — what the outbox stored at the
 	 * commit. Sent as is instead of encoding `data`, so a resend is byte for

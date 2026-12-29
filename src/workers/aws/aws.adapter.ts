@@ -18,6 +18,7 @@ import type {
 	SQSEvent,
 	SQSRecord,
 } from '@/workers/aws/aws.types.js'
+import type { TableRecord } from '@/workers/stream/stream.types.js'
 import type {
 	ParsedEvent,
 	ParsedRecord,
@@ -50,6 +51,16 @@ function isEventBridgeEnvelope(value: unknown): value is EventBridgeEvent {
 		'detail-type' in value &&
 		'detail' in value
 	)
+}
+
+/**
+ * Whether a stream's item is a test's: `is_test` is on every item the
+ * repository of `@turystack/nestjs-database` writes.
+ */
+function isTestItem({ after, before, decode }: TableRecord): boolean {
+	const mark = (after ?? before)?.is_test
+
+	return mark !== undefined && decode(mark) === true
 }
 
 /** Whether `event` is a batch of `Records` from `eventSource`. */
@@ -258,9 +269,14 @@ export class AwsServerlessAdapter implements ServerlessAdapter {
 			records: event.Records.map((record): ParsedRecord => {
 				const recordId = record.dynamodb?.SequenceNumber
 				try {
+					const body = toTableRecord(record)
+
 					return {
-						body: toTableRecord(record),
+						body,
 						recordId,
+						...(isTestItem(body) && {
+							test: {},
+						}),
 					}
 				} catch (error) {
 					return {

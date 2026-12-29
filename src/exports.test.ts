@@ -159,6 +159,7 @@ describe('package barrels', () => {
 		}>()
 		expectTypeOf<Testing.InvocationOptions>().toEqualTypeOf<{
 			payload?: unknown
+			run_id?: string
 			scope?: Testing.ScheduleScope
 		}>()
 		expectTypeOf<Testing.HandlerInvokerOptions>().toHaveProperty('handlers')

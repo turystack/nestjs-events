@@ -66,6 +66,8 @@ export type InvocationOptions = {
 	 * `S3Object` for `s3`, the schedule's payload (an object) for `schedule`.
 	 */
 	payload?: unknown
+	/** The test run the invocation belongs to: what the handler writes is the run's. */
+	run_id?: string
 	/** Required for a `schedule`, refused for every other source. */
 	scope?: ScheduleScope
 }

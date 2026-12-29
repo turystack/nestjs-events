@@ -1,4 +1,5 @@
 import type { EnvelopeActor } from '@/contract/actor.js'
+import type { EnvelopeTest } from '@/contract/envelope.js'
 import type { EventSource } from '@/workers/workers.types.js'
 
 /** A single parsed record from a serverless event. */
@@ -44,6 +45,8 @@ export type ParsedRecord = {
 	actor?: EnvelopeActor
 	/** When the publisher ran `publish()` (ISO 8601), when it said. */
 	publishedAt?: string
+	/** The test the publisher was in; the record runs inside it. */
+	test?: EnvelopeTest
 	/** The envelope's actor block was malformed and dropped. */
 	actorRejected?: true
 	/** Record identifier for partial batch failure reporting (SQS messageId, stream SequenceNumber). */
