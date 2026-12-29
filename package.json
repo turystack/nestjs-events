@@ -3,7 +3,7 @@
 	"name": "@turystack/nestjs-events",
 	"description": "Events for NestJS on one EventBridge bus: shared event contracts, a publisher for the API, typed handlers for the workers, and the SST stack generated and deployed from them.",
 	"private": false,
-	"version": "3.2.0",
+	"version": "3.2.1",
 	"type": "module",
 	"packageManager": "pnpm@10.12.3",
 	"sideEffects": false,
