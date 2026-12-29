@@ -418,7 +418,7 @@ describe('localEnvironment — the env files, as the deploy filters them', () =>
 
 	it('merges the files in order, drops AWS_* and reserved keys, sets the bus', () => {
 		const root = path.join(directory, '.env')
-		const local = path.join(directory, 'local.env')
+		const local = path.join(directory, 'docker.env')
 		writeFileSync(
 			root,
 			'DATABASE_URL=postgres://127.0.0.1:5432/acme\nEMAIL_FROM=a@b.c\nAWS_ENDPOINT_URL=http://127.0.0.1:4566\nAWS_REGION=us-east-1\nEVENT_BUS_NAME=dev-acme-bus\nWORKERS_ROLE_ARN=arn\n',

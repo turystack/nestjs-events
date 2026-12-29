@@ -266,7 +266,7 @@ beforeEach(() => {
 		'DATABASE_URL=postgres://127.0.0.1:5432/platform\nAWS_REGION=us-east-1\nAWS_ENDPOINT_URL=http://127.0.0.1:4566\n',
 	)
 	write(
-		path.join(app, 'local.env'),
+		path.join(app, 'docker.env'),
 		'DATABASE_URL=postgres://postgres:5432/platform\nEMAIL_FROM=a@b.c\n',
 	)
 	write(
@@ -445,7 +445,7 @@ describe('nestjs-events local', () => {
 			'--env-file',
 			'../../.env',
 			'--env-file',
-			'local.env',
+			'docker.env',
 		])
 		expect(errors).toEqual([])
 		expect(code).toBe(0)
