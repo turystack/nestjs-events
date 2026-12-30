@@ -622,14 +622,11 @@ describe('renderGenerated', () => {
 				'arn:aws:lambda:us-east-1:123456789012:function:dev-acme-ord-nightly-fn',
 			])
 			expect(resourcesOf('sqs:ReceiveMessage')).toEqual([
-				'arn:sst:Queue:dev-acme-eml-email-q',
-				'arn:sst:Queue:dev-acme-ord-reserve-stock-q',
-				'arn:sst:Queue:dev-acme-ord-resize-avatar-q',
+				'arn:aws:sqs:us-east-1:123456789012:dev-acme-eml-*-q',
+				'arn:aws:sqs:us-east-1:123456789012:dev-acme-ord-*-q',
 			])
 			expect(resourcesOf('sqs:SendMessage')).toEqual([
-				'arn:sst:Queue:dev-acme-ord-index-order-dlq',
-				'arn:sst:Queue:dev-acme-ord-nightly-dlq',
-				'arn:sst:Queue:dev-acme-ord-notify-order-dlq',
+				'arn:aws:sqs:us-east-1:123456789012:dev-acme-ord-*-dlq',
 			])
 			expect(resourcesOf('events:PutEvents')).toEqual([
 				'arn:sst:Bus:dev-acme-bus',
@@ -644,6 +641,27 @@ describe('renderGenerated', () => {
 			expect(run.of('aws:iam:RolePolicy')[0].args.name).toBe(
 				'dev-acme-workers-policy',
 			)
+		})
+
+		it('keeps the policy under what IAM takes, however many queues there are', () => {
+			const consumers = Array.from(
+				{
+					length: 200,
+				},
+				(_, index) => ({
+					...queueHandler,
+					id: `${queueHandler.id}${index}`,
+					slug: `${queueHandler.slug}-${index}`,
+				}),
+			)
+			const run = runStack(renderGenerated(planOf(...consumers)), {
+				stage: 'dev',
+			})
+
+			expect(run.of('aws:iam:RolePolicy')).toHaveLength(1)
+			expect(
+				String(run.of('aws:iam:RolePolicy')[0].args.policy).length,
+			).toBeLessThan(10_240)
 		})
 
 		it('adds no scheduler role, no per-function permissions, anywhere', () => {

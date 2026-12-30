@@ -795,6 +795,25 @@ const BUCKET_ACTIONS = [
 ]
 
 /**
+ * The queues of each domain, by the name they share: a role's inline policy
+ * holds 10,240 characters, which one ARN per queue passes at some sixty
+ * handlers.
+ */
+function queuesByDomain(
+	handlers: readonly PlannedHandler[],
+	type: 'dlq' | 'q',
+): string[] {
+	return [
+		...new Set(handlers.map((handler) => handler.domain)),
+	]
+		.sort()
+		.map(
+			(domain) =>
+				`$interpolate\`arn:aws:sqs:\${region}:\${account}:\${stage}-\${PROJECT}-${domain}-*-${type}\``,
+		)
+}
+
+/**
  * The inline policy the stack adds to the one role: exactly what this
  * stage's functions and schedules need — logs, the bus, the bucket, their
  * queues and DLQs, invoking the scheduled functions (Scheduler does, as the
@@ -803,20 +822,22 @@ const BUCKET_ACTIONS = [
  * policies, and removing a stage removes only its own.
  */
 function renderRolePolicy(plan: InfraPlan): string[] {
-	const queues = plan.handlers
-		.filter(
+	const queues = queuesByDomain(
+		plan.handlers.filter(
 			(handler) => handler.kind === 'eventbridge-sqs' || handler.kind === 's3',
-		)
-		.map((handler) => `${variableOf(handler.id)}Queue.arn`)
+		),
+		'q',
+	)
 	// async DLQs, and the on-failure queues of the stream mappings
-	const asyncDlqs = plan.handlers
-		.filter(
+	const asyncDlqs = queuesByDomain(
+		plan.handlers.filter(
 			(handler) =>
 				handler.kind === 'dynamodb-stream' ||
 				handler.kind === 'eventbridge' ||
 				handler.kind === 'schedule',
-		)
-		.map((handler) => `${variableOf(handler.id)}Dlq.arn`)
+		),
+		'dlq',
+	)
 	// by name, not by the function's ARN: the functions wait for this policy
 	const scheduled = plan.handlers
 		.filter((handler) => handler.kind === 'schedule')
