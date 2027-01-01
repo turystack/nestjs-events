@@ -4,7 +4,7 @@ import {
 	INFRA_ENV_KEYS,
 	UNSET_KEYS_ENV,
 } from '@/infra/infra.env.js'
-import type { HandlerResourceType } from '@/infra/infra.names.js'
+import { type HandlerResourceType, handlerNameOf } from '@/infra/infra.names.js'
 import {
 	durationSeconds,
 	type InfraPlan,
@@ -230,7 +230,7 @@ type RenderMode = {
  * `name('<domain>', '<slug>', '<type>')`.
  */
 function nameOf(handler: PlannedHandler, type: HandlerResourceType) {
-	return `name(${literal(handler.domain)}, ${literal(handler.slug)}, ${literal(type)})`
+	return `name(${literal(handler.domain)}, ${literal(handlerNameOf(handler, type))}, ${literal(type)})`
 }
 
 /** What a stream consumer may do with its table's stream, scoped to that stream's ARN. */

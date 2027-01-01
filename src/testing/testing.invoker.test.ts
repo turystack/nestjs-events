@@ -619,7 +619,7 @@ describe('createHandlerInvoker — stage target', () => {
 				message: '1 of 1 record(s) failed in NotifyOrderHandler',
 				type: 'Error',
 			},
-			function_name: 'dev-acme-ord-notify-order-fn',
+			function_name: 'dev-acme-ord-notify-order-direct-fn',
 			status: 'failed',
 		})
 	})
@@ -706,7 +706,7 @@ describe('createHandlerInvoker — stage target', () => {
 				target: 'stage',
 			}).invoke('order.notify'),
 		).rejects.toThrow(
-			'lambda:Invoke of dev-acme-ord-notify-order-fn failed: AccessDeniedException',
+			'lambda:Invoke of dev-acme-ord-notify-order-direct-fn failed: AccessDeniedException',
 		)
 
 		await expect(
@@ -889,7 +889,7 @@ describe('createHandlerInvoker — stage target', () => {
 				target: 'stage',
 			}).invoke('order.notify'),
 		).resolves.toMatchObject({
-			function_name: 'stg-acme-ord-notify-order-fn',
+			function_name: 'stg-acme-ord-notify-order-direct-fn',
 			status: 'succeeded',
 		})
 		expect(send).toHaveBeenCalledTimes(1)

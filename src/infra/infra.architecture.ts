@@ -15,6 +15,7 @@ import { LOCAL_ASYNC_RETRIES } from '@/infra/infra.local.js'
 import {
 	busName,
 	type HandlerResourceType,
+	handlerNameOf,
 	readDomainCodes,
 	workersBundleName,
 	workersResourceName,
@@ -264,7 +265,13 @@ function namesOf(
 	handler: PlannedHandler,
 ): ArchitectureNames {
 	const name = (type: HandlerResourceType) =>
-		workersResourceName(stage, project, handler.domain, handler.slug, type)
+		workersResourceName(
+			stage,
+			project,
+			handler.domain,
+			handlerNameOf(handler, type),
+			type,
+		)
 	const fn = name('fn')
 	const hasQueue = handler.kind === 'eventbridge-sqs' || handler.kind === 's3'
 	const hasRule = hasQueue || handler.kind === 'eventbridge'

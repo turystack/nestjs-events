@@ -16,6 +16,7 @@ import { InfraError } from '@/infra/infra.errors.js'
 import {
 	busName,
 	type HandlerResourceType,
+	handlerNameOf,
 	idempotencyTableName,
 	workersBundleName,
 	workersResourceName,
@@ -161,7 +162,13 @@ function nameOf(
 	handler: PlannedHandler,
 	type: HandlerResourceType,
 ) {
-	return workersResourceName(stage, project, handler.domain, handler.slug, type)
+	return workersResourceName(
+		stage,
+		project,
+		handler.domain,
+		handlerNameOf(handler, type),
+		type,
+	)
 }
 
 /**

@@ -221,6 +221,25 @@ export function workersResourceName(
 }
 
 /**
+ * The handler part of a resource's name: `-direct` after the function and the
+ * rule of an `eventbridge` handler, which the bus invokes with no queue. A
+ * handler that gains or loses its queue is then created beside the one that is
+ * running, never over it: with one name, the deploy would refuse the function
+ * that already exists, and would delete the rule it had just rewritten.
+ */
+export function handlerNameOf(
+	handler: {
+		kind: string
+		slug: string
+	},
+	type: HandlerResourceType,
+): string {
+	return handler.kind === 'eventbridge' && (type === 'fn' || type === 'rule')
+		? `${handler.slug}-direct`
+		: handler.slug
+}
+
+/**
  * The one role the whole workers app runs as:
  * `<stage>-<project>-workers-role` — `workers`, not a domain code: one role
  * for the whole app.

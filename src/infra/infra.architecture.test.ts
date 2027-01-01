@@ -195,7 +195,7 @@ describe('architectureOf', () => {
 			],
 			type: 'event',
 		})
-		expect(direct.names.dev.rule).toBe('dev-acme-iam-audit-user-rule')
+		expect(direct.names.dev.rule).toBe('dev-acme-iam-audit-user-direct-rule')
 		expect(direct.names.dev.queue).toBeUndefined()
 	})
 

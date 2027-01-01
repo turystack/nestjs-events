@@ -406,7 +406,7 @@ describe('renderGenerated', () => {
 				'dev-acme-eml-email-fn',
 				'dev-acme-ord-index-order-fn',
 				'dev-acme-ord-nightly-fn',
-				'dev-acme-ord-notify-order-fn',
+				'dev-acme-ord-notify-order-direct-fn',
 				'dev-acme-ord-reserve-stock-fn',
 				'dev-acme-ord-resize-avatar-fn',
 			])
@@ -428,7 +428,7 @@ describe('renderGenerated', () => {
 				]),
 			).toEqual([
 				'dev-acme-eml-email-rule',
-				'dev-acme-ord-notify-order-rule',
+				'dev-acme-ord-notify-order-direct-rule',
 				'dev-acme-ord-reserve-stock-rule',
 				'dev-acme-ord-resize-avatar-rule',
 			])
@@ -441,6 +441,30 @@ describe('renderGenerated', () => {
 			expect(run.byId('Bucket').args.bucket).toMatch(
 				/^dev-acme-files-[0-9a-f]{6}-bucket$/,
 			)
+		})
+
+		it('a handler that loses its queue shares only the DLQ with the one it replaces', () => {
+			const namesOf = (handler: PlannedHandler) => {
+				const run = runStack(renderGenerated(planOf(handler)), {
+					stage: 'dev',
+				})
+				return [
+					'sst:Function',
+					'sst:Queue',
+					'sst:BusSubscription',
+					'sst:BusQueueSubscription',
+				].flatMap((type) => physicalNames(run.of(type)))
+			}
+			const queued = namesOf({
+				...queueHandler,
+				slug: busHandler.slug,
+			})
+
+			expect(
+				namesOf(busHandler).filter((name) => queued.includes(name)),
+			).toEqual([
+				'dev-acme-ord-notify-order-dlq',
+			])
 		})
 
 		it('abbreviates a name past AWS’s limit, keeping the prefix and the type', () => {

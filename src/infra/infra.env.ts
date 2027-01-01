@@ -2,7 +2,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { InfraError } from '@/infra/infra.errors.js'
-import { handlerSlug, workersResourceName } from '@/infra/infra.names.js'
+import {
+	handlerNameOf,
+	handlerSlug,
+	workersResourceName,
+} from '@/infra/infra.names.js'
 import { IDEMPOTENCY_TABLE_ENV } from '@/workers/workers.deduplication.constants.js'
 import {
 	SECRETS_NAMES_ENV,
@@ -251,8 +255,22 @@ export function functionNameOf(
 	stage: string,
 	domain: string,
 	handler: string,
+	/** The handler's source: an `eventbridge` one is named `…-direct-fn`. */
+	kind = 'eventbridge-sqs',
 ) {
-	return workersResourceName(stage, project, domain, handlerSlug(handler), 'fn')
+	return workersResourceName(
+		stage,
+		project,
+		domain,
+		handlerNameOf(
+			{
+				kind,
+				slug: handlerSlug(handler),
+			},
+			'fn',
+		),
+		'fn',
+	)
 }
 
 /** Bytes an environment takes against {@link ENV_SIZE_LIMIT}. */

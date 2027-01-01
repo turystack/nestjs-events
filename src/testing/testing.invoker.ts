@@ -391,6 +391,7 @@ function functionNameFor(
 			options.stage,
 			declaration.domain,
 			declaration.handler,
+			declaration.source.toLowerCase(),
 		)
 	} catch (error) {
 		throw new Error(`${id}: ${(error as Error).message}`)

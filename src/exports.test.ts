@@ -196,6 +196,7 @@ describe('package barrels', () => {
 			'bucketName',
 			'busName',
 			'handlerDomainCode',
+			'handlerNameOf',
 			'handlerSlug',
 			'idempotencyTableName',
 			'projectNameProblem',

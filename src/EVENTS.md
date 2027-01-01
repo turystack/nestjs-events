@@ -359,6 +359,15 @@ The lambda is a wrapper around a single handler. The adapter recognizes the raw 
 | `schedule` | EventBridge Scheduler → function | The scheduled `detail` (the trigger's `payload`) |
 | `dynamodb-stream` | DynamoDB table stream → event source mapping → function | `TableChange` per write — see below |
 
+**`eventbridge` is the default**, for most events of a system. `eventbridge-sqs` is chosen for a reason:
+
+- a strong guarantee of processing — money, or an effect nobody would notice missing;
+- fine control of retry — `queue.maxReceive` attempts, `queue.visibilityTimeout` apart; the bus gives 3 attempts in a few minutes;
+- isolation — one backlog never slows another; `queue.maxConcurrency` caps the calls to a provider;
+- high and steady throughput — a burst absorbed, records worked in batches of `queue.batchSize`.
+
+What fails for good reaches the handler's DLQ either way. A queue is polled all day, empty or not — about 20 thousand billed requests — and the bus costs nothing while nothing happens.
+
 The source is detected from the event at runtime: a direct EventBridge event is `eventbridge` (or `schedule` when it comes from `aws.scheduler` / `aws.events`); an SQS record holding an EventBridge envelope is `eventbridge-sqs` (or `s3` when the envelope comes from `aws.s3`); a batch of `aws:dynamodb` records is `dynamodb-stream`. The `@Handler` union is typed by the adapter through the `ServerlessSourceMap` registry.
 
 > **Deprecated: the uppercase names.** `'EVENTBRIDGE'`, `'EVENTBRIDGE-SQS'`, `'S3'`, `'SCHEDULE'` and `'DYNAMODB-STREAM'` are still accepted by `@Handler` (with the same options and third argument) and by `createHandlerInvoker`'s `source`. `@Handler` stores the lowercase name, so the metadata, the handler's runtime and the stack `generate` renders are identical whichever spelling the class used. Write the lowercase names: the uppercase ones are typed `@deprecated` (`LegacyAwsEventSource`) and go away in the next major.
@@ -533,6 +542,7 @@ Every name is `<stage>-<project>-<name>-<type>`. With `project: 'acme'`, `infra:
 | Bucket | `dev-acme-files-<hash6>-bucket` — a short stable hash of account + project, since bucket names are global |
 | Function | `dev-acme-<dom>-<handler>-fn` — `dev-acme-bil-expire-checkout-sessions-fn` |
 | Handler queue / DLQ (or stream on-failure queue) | `dev-acme-<dom>-<handler>-q` / `-dlq` |
+| Function and rule of an `eventbridge` handler | `dev-acme-<dom>-<handler>-direct-fn` / `-direct-rule` — a handler that gains or loses its queue is created beside the running one, never over it |
 | Bus rule | `dev-acme-<dom>-<handler>-rule` |
 | Schedule | `dev-acme-<dom>-<handler>-sch` |
 | Role inline policy | `dev-acme-workers-policy` |

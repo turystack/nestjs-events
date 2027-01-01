@@ -333,14 +333,14 @@ describe('localPlan — the deployed stack as resources, by the deploy’s names
 			resources.find((resource) => resource.type === 'function'),
 		).toMatchObject({
 			asyncDlq: 'local-acme-bil-notify-dlq',
-			name: 'local-acme-bil-notify-fn',
+			name: 'local-acme-bil-notify-direct-fn',
 		})
 		expect(
 			resources.find((resource) => resource.type === 'rule'),
 		).toMatchObject({
 			target: {
 				kind: 'function',
-				name: 'local-acme-bil-notify-fn',
+				name: 'local-acme-bil-notify-direct-fn',
 			},
 		})
 		expect(resources.some((resource) => resource.type === 'queue')).toBe(false)
